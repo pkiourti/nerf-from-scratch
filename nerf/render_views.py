@@ -19,13 +19,23 @@ from .rendering import render_image
 from .utils import get_device, load_checkpoint, render_kwargs
 
 
-def camera_path(train_poses: torch.Tensor, n_frames: int, scale: float = 1.0) -> torch.Tensor:
-    """Orbit at the training cameras' mean distance and elevation, spanning their azimuths."""
+def camera_path(
+    train_poses: torch.Tensor, n_frames: int, scale: float = 1.0, elevation_deg: float | None = None, min_elevation_deg: float = 25.0
+) -> torch.Tensor:
+    """Orbit at the training cameras' mean distance and elevation, spanning their azimuths.
+
+    The elevation is at least `min_elevation_deg` (looking slightly down at the scene reads better than
+    a side-on view when cameras surround the object from all sides), unless `elevation_deg` is given.
+    """
     centers = train_poses[:, :3, 3]
     up = train_poses[:, :3, 1].mean(0)  # average camera "up" axis
     up = up / up.norm()
     radius = centers.norm(dim=-1).mean().item() * scale
     elevation = torch.asin((centers @ up) / centers.norm(dim=-1)).mean().item()
+    if elevation_deg is not None:
+        elevation = math.radians(elevation_deg)
+    else:
+        elevation = max(elevation, math.radians(min_elevation_deg))
 
     horiz = centers - (centers @ up)[:, None] * up
     mean_dir = horiz.mean(0)
@@ -46,6 +56,7 @@ def main(argv=None):
     p.add_argument("--frames", type=int, default=120)
     p.add_argument("--fps", type=int, default=30)
     p.add_argument("--radius_scale", type=float, default=1.0, help="move the camera closer (<1) or further (>1)")
+    p.add_argument("--elevation", type=float, default=None, help="camera elevation in degrees (default: auto, >= 25)")
     p.add_argument("--out", default=None, help="default: <run>/video.mp4")
     p.add_argument("--device", default=None)
     args = p.parse_args(argv)
@@ -53,7 +64,7 @@ def main(argv=None):
     device = get_device(args.device)
     coarse, fine, cfg, meta = load_checkpoint(args.ckpt, device)
     kw = render_kwargs(coarse, fine, cfg, meta)
-    poses = camera_path(meta["poses"].cpu(), args.frames, args.radius_scale)
+    poses = camera_path(meta["poses"].cpu(), args.frames, args.radius_scale, args.elevation)
 
     rgb_frames, depth_frames = [], []
     for c2w in tqdm(poses):

@@ -13,6 +13,28 @@ the same progression. The code is my own; the course materials are not included.
 
 All runs were on an Apple-silicon laptop (MPS).
 
+### Gallery: novel views of four Blender scenes
+
+Each scene was trained on 100 photos at 200×200; the views below come from camera positions
+that were not in the training set.
+
+| Hotdog: 30.2 dB | Lego: 28.5 dB |
+| :---: | :---: |
+| <img src="assets/hotdog.gif" width="300"> | <img src="assets/lego_full.gif" width="400"> |
+| **Materials: 25.6 dB** | **Ship: 25.5 dB** |
+| <img src="assets/materials.gif" width="300"> | <img src="assets/ship.gif" width="300"> |
+
+Each was trained with one command (12k iterations, about 70 min each; Lego 20k, 2 h):
+
+```bash
+./scripts/run_scene.sh hotdog       # train, then render the orbit video and extract the mesh
+```
+
+* **Materials** shows view-dependent colour: the reflections slide across the spheres as the camera
+  moves, which needs the viewing-direction input of the NeRF MLP. A voxel grid cannot do this.
+* **Ship** shows the limits of this resolution: the thin masts and rigging are only a pixel or
+  two wide in the 200×200 training images, so they come out faint and broken.
+
 ### Blender Lego (100 views at 200×200, transparent background)
 
 ```bash
@@ -78,6 +100,7 @@ and modelling lens distortion, which this code ignores.
 | [`nerf/train.py`](nerf/train.py) | Training loop: random ray batches, photometric MSE, validation renders, checkpoints |
 | [`nerf/render_views.py`](nerf/render_views.py) | Novel-view synthesis along an orbit; RGB and depth videos |
 | [`nerf/mesh.py`](nerf/mesh.py) | Density grid → marching cubes → coloured `.ply` mesh |
+| [`scripts/run_scene.sh`](scripts/run_scene.sh) | Train a Blender scene, render its orbit video and extract its mesh |
 | [`tests/`](tests) | Unit tests for cameras, rendering, sampling and models |
 
 ## Quick start
