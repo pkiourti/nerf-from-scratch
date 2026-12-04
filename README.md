@@ -11,9 +11,33 @@ the same progression. The code is my own; the course materials are not included.
 
 ## Results
 
-All runs were on an Apple-silicon laptop (MPS), with the small settings from the Quick start.
+All runs were on an Apple-silicon laptop (MPS).
 
-**Novel views (Lego, NeRF, 5k iterations, 26 min): RGB and expected depth**
+### Blender Lego (100 views at 200×200, transparent background)
+
+```bash
+python -m nerf.train --data data/nerf_synthetic/lego --white_bkgd --downscale 4 --out runs/lego_full \
+    --iters 20000 --width 128 --n_fine 64 --precrop_iters 500
+```
+
+20k iterations, 2 h 3 min, **val PSNR 28.5 dB**. Novel views (RGB | depth):
+
+<img src="assets/lego_full.gif" width="400">
+
+Held-out view: ground truth | render | depth
+
+<img src="assets/lego_full_val.png" width="600">
+
+Mesh (marching cubes at σ = 10, 256³ grid, colours projected from the training photos):
+
+<img src="assets/lego_full_mesh.png" width="600">
+
+With a transparent background the empty space is supervised, so the mesh is much cleaner than
+the tiny-Lego one below. Only a thin fringe remains under the base, which no camera sees.
+
+### Tiny Lego (100×100, black background)
+
+Small settings from the Quick start. **Novel views (NeRF, 5k iterations, 26 min): RGB and expected depth**
 
 <img src="assets/lego.gif" width="200"> <img src="assets/lego_depth.gif" width="200">
 
@@ -136,7 +160,9 @@ vertices in one of two ways:
   [original NeRF repository](https://github.com/bmild/nerf).
 * `fox/`: 50 photos of a fox figurine with COLMAP poses, from
   [NVIDIA instant-ngp](https://github.com/NVlabs/instant-ngp). Lens distortion is ignored.
-* Any Blender-format scene (`transforms_train.json`, e.g. the full NeRF synthetic dataset) works with
+* `nerf_synthetic/`: the full Blender scenes (lego, chair, drums, ficus, hotdog, materials, mic, ship),
+  over 1 GB, from the Google Drive link in the [NeRF README](https://github.com/bmild/nerf). Unzip into
+  `data/` and train with `--white_bkgd --downscale 4`. Any other Blender-format scene works with
   `--white_bkgd`.
 
 ## References
